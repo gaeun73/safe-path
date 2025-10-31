@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>따뜻한 발걸음 - 앱 프로토타입 (최종)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; }
+        .phone-container {
+            width: 414px;
+            height: 896px;
+            background-color: #1f2937;
+            border-radius: 40px;
+            padding: 18px;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
+        }
+        .phone-screen {
+            width: 100%;
+            height: 100%;
+            background-color: #f9fafb;
+            border-radius: 30px;
+            overflow: hidden;
+            position: relative;
+        }
+        .app-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+            background-color: #f9fafb;
+            transform: translateX(20px);
+        }
+        .app-screen.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+        }
+        .selectable-card {
+            border: 2px solid #e5e7eb;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .selectable-card.selected {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+            transform: scale(1.05);
+            box-shadow: 0 4px 14px 0 rgb(0 118 255 / 39%);
+        }
+        .toggle-bg:after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            background: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 9999px;
+            transition: 0.3s;
+        }
+        input:checked + .toggle-bg:after {
+            transform: translateX(100%);
+            left: -2px;
+        }
+        input:checked + .toggle-bg {
+            background: #3b82f6;
+        }
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out;
+            z-index: 50;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+    </style>
+</head>
+<body class="bg-gray-200 flex items-center justify-center min-h-screen">
+    <div class="phone-container">
+        <div class="phone-screen">
+            <div id="screen-0" class="app-screen items-center justify-center text-center">
+                <div class="w-48 h-48 bg-blue-100 rounded-full flex items-center justify-center mb-8">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800">따뜻한 발걸음</h1>
+                <p class="text-lg text-gray-600 mt-2">당신의 모든 걸음을<br>가장 안전하고 편안하게 안내합니다.</p>
+                <button onclick="goToScreen(2)" class="w-full bg-blue-500 text-white font-bold py-4 px-4 rounded-xl mt-12 hover:bg-blue-600 transition">시작하기</button>
+            </div>
+
+            <div id="screen-2" class="app-screen overflow-y-auto">
+                <h2 class="text-2xl font-bold text-gray-800">나만의 맞춤 설정</h2>
+                <p class="text-gray-600 mb-6">언제든 변경할 수 있어요.</p>
+                
+                <div class="space-y-4 flex-grow">
+                    <div>
+                        <h3 class="font-bold text-gray-700 mb-2">이동 모드</h3>
+                        <div class="grid grid-cols-3 gap-2 text-center text-sm">
+                            <div id="mode-elderly" class="selectable-card p-2 rounded-lg" onclick="selectSetting('mode', 'elderly')">
+                                <span class="text-2xl">👴</span><p class="font-bold">어르신</p>
+                            </div>
+                            <div id="mode-wheelchair" class="selectable-card p-2 rounded-lg" onclick="selectSetting('mode', 'wheelchair')">
+                                <span class="text-2xl">♿</span><p class="font-bold">휠체어</p>
+                            </div>
+                            <div id="mode-stroller" class="selectable-card p-2 rounded-lg" onclick="selectSetting('mode', 'stroller')">
+                                <span class="text-2xl">👶</span><p class="font-bold">유아차</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-bold text-gray-700 mb-2">보행 스타일 (속도/체력)</h3>
+                        <div class="flex bg-gray-200 rounded-lg p-1 text-sm">
+                            <button id="speed-slow" class="speed-btn flex-1 p-2 rounded-md" onclick="selectSetting('speed', 'slow')">느리게</button>
+                            <button id="speed-normal" class="speed-btn flex-1 p-2 rounded-md" onclick="selectSetting('speed', 'normal')">보통</button>
+                            <button id="speed-fast" class="speed-btn flex-1 p-2 rounded-md" onclick="selectSetting('speed', 'fast')">빠르게</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-bold text-gray-700 mb-2">경로 선호도</h3>
+                        <div class="bg-white rounded-lg p-4 space-y-3">
+                            <label class="flex items-center justify-between"><span class="text-gray-700">그늘 많은 길 선호</span><div class="relative"><input type="checkbox" id="prefer-shade" class="sr-only"><div class="toggle-bg block bg-gray-200 w-11 h-6 rounded-full"></div></div></label>
+                            <label class="flex items-center justify-between"><span class="text-gray-700">사람 많은 길 선호 (안전)</span><div class="relative"><input type="checkbox" id="prefer-crowd" class="sr-only"><div class="toggle-bg block bg-gray-200 w-11 h-6 rounded-full"></div></div></label>
+                            <label class="flex items-center justify-between"><span class="text-gray-700">경로 내 화장실 포함</span><div class="relative"><input type="checkbox" id="include-restroom" class="sr-only"><div class="toggle-bg block bg-gray-200 w-11 h-6 rounded-full"></div></div></label>
+                            <label class="flex items-center justify-between"><span class="text-gray-700">경로 내 휴식 공간 포함</span><div class="relative"><input type="checkbox" id="include-restroom" class="sr-only"><div class="toggle-bg block bg-gray-200 w-11 h-6 rounded-full"></div></div></label>
+                            <hr><label class="flex items-center justify-between"><span class="text-gray-700">특정 장소 포함</span><div class="relative"><input type="checkbox" id="include-restroom" class="sr-only"><div class="toggle-bg block bg-gray-200 w-11 h-6 rounded-full"></div></div></label>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3 class="font-bold text-gray-700 mb-2">기피 경로 및 스마트 설정</h3>
+                        <div class="bg-white rounded-lg p-4 space-y-3">
+                            <label class="flex items-center justify-between"><span class="text-gray-700">어두운 골목 피하기</span><div class="relative"><input type="checkbox" id="avoid-dark" class="sr-only" checked><div class="toggle-bg block bg-gray-200 w-11 h-6 rounded-full"></div></div></label>
+                            <label class="flex items-center justify-between"><span class="text-gray-700">비 오는 길 (미끄러운 길) 피하기</span><div class="relative"><input type="checkbox" id="avoid-rain" class="sr-only"><div class="toggle-bg block bg-gray-200 w-11 h-6 rounded-full"></div></div></label>
+                            <hr>
+                            <label class="flex items-center justify-between"><span class="text-gray-700">시간대별 안전 설정 (저녁 7시 이후)</span><div class="relative"><input type="checkbox" id="time-safety" class="sr-only" checked><div class="toggle-bg block bg-gray-200 w-11 h-6 rounded-full"></div></div></label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-auto pt-4">
+                    <button onclick="saveSettingsAndGoTo(3)" class="w-full bg-blue-500 text-white font-bold py-4 px-4 rounded-xl hover:bg-blue-600 transition">설정 완료</button>
+                </div>
+            </div>
+            
+            <div id="screen-3" class="app-screen p-0">
+                <div class="p-5">
+                    <div class="relative">
+                        <input type="text" readonly onclick="goToScreen(4)" class="w-full bg-white border-2 border-gray-200 rounded-full py-3 pl-5 pr-12 text-lg" value="'서울시청'으로 검색">
+                        <button onclick="showModal('voice-modal')" class="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full hover:bg-gray-100">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" /></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex-grow bg-gray-300 relative">
+                    <img src="https://placehold.co/375x600/e0e0e0/a0a0a0?text=Map+View" class="w-full h-full object-cover">
+                </div>
+                <div class="absolute bottom-5 left-5 right-5 flex justify-between items-center">
+                    <button onclick="goToScreen(2)" class="bg-white w-14 h-14 rounded-full flex items-center justify-center shadow-lg"><svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg></button>
+                    <button onclick="showModal('sos-modal')" class="bg-red-500 text-white w-16 h-16 rounded-full flex items-center justify-center shadow-lg hover:bg-red-600"><svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg></button>
+                    <button onclick="goToScreen(6)" class="bg-yellow-500 text-white w-14 h-14 rounded-full flex items-center justify-center shadow-lg hover:bg-yellow-600"><svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg></button>
+                </div>
+            </div>
+
+            <div id="screen-4" class="app-screen">
+                <button onclick="goToScreen(3)" class="text-blue-500 font-bold mb-4 self-start">&lt; 뒤로</button>
+                <h2 class="text-2xl font-bold text-gray-800 text-center">"서울시청" 경로 설정</h2>
+                <p class="text-gray-600 mb-6 text-center">더욱 편안한 길을 찾아드릴게요.</p>
+                
+                <div class="space-y-6 flex-grow">
+                    <div>
+                        <h3 class="font-bold text-gray-700 mb-2">오늘 컨디션은 어떠세요?</h3>
+                        <div class="grid grid-cols-3 gap-3 text-center">
+                            <div id="condition-good" class="selectable-card p-3 rounded-lg" onclick="selectTripSetting('condition', 'good')"><span class="text-3xl">😊</span><p class="font-bold text-sm">컨디션 좋음</p></div>
+                            <div id="condition-tired" class="selectable-card p-3 rounded-lg" onclick="selectTripSetting('condition', 'tired')"><span class="text-3xl">🥱</span><p class="font-bold text-sm">조금 피곤해요</p></div>
+                            <div id="condition-bad" class="selectable-card p-3 rounded-lg" onclick="selectTripSetting('condition', 'bad')"><span class="text-3xl">😥</span><p class="font-bold text-sm">몸이 무거워요</p></div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-700 mb-2">어떤 길로 가고 싶으세요?</h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div id="theme-comfortable" class="selectable-card p-3 rounded-lg text-center" onclick="selectTripSetting('theme', 'comfortable')"><p class="font-bold">가장 편안한 길</p></div>
+                            <div id="theme-market" class="selectable-card p-3 rounded-lg text-center" onclick="selectTripSetting('theme', 'market')"><p class="font-bold">활기찬 시장 길</p></div>
+                            <div id="theme-park" class="selectable-card p-3 rounded-lg text-center" onclick="selectTripSetting('theme', 'park')"><p class="font-bold">조용한 공원 길</p></div>
+                            <div id="theme-walk" class="selectable-card p-3 rounded-lg text-center" onclick="selectTripSetting('theme', 'walk')"><p class="font-bold">가벼운 산책 길</p></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-auto pt-4">
+                    <button onclick="goToScreen(5)" class="w-full bg-blue-500 text-white font-bold py-4 px-4 rounded-xl hover:bg-blue-600 transition">이 조건으로 경로 추천받기</button>
+                </div>
+            </div>
+
+            <div id="screen-5" class="app-screen">
+                 <button onclick="goToScreen(4)" class="text-blue-500 font-bold mb-4 self-start">&lt; 조건 다시 설정</button>
+                 <div id="route-options-header" class="text-center mb-4">
+                     <p class="text-gray-500">탐색 결과: 서울시청</p>
+                     <span id="settings-summary" class="text-xs bg-blue-100 text-blue-800 font-bold px-2 py-1 rounded-full"></span>
+                 </div>
+                 <div class="space-y-4">
+                     <div onclick="goToScreen(5)" class="border-2 border-blue-500 bg-blue-50 rounded-lg p-4 text-left">
+                         <h3 class="font-bold text-lg text-blue-700">추천 경로 (공원 경유)</h3>
+                         <p>38분 | 2.2km | 휴식공간 2곳</p>
+                     </div>
+                     <div onclick="goToScreen(5)" class="border border-gray-300 rounded-lg p-4 text-left">
+                         <h3 class="font-bold text-lg">최소 시간 경로</h3>
+                         <p>32분 | 2.0km | 오르막길 1개 포함</p>
+                     </div>
+                 </div>
+            </div>
+            
+            <div id="screen-6" class="app-screen">
+                <button onclick="goToScreen(3)" class="text-blue-500 font-bold mb-4 self-start">&lt; 취소</button>
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">위험/불편 정보 제보</h2>
+                <div class="space-y-4">
+                    <button class="w-full text-left p-4 border rounded-lg font-bold">공사 중</button>
+                    <button class="w-full text-left p-4 border rounded-lg font-bold">보도블록 파손</button>
+                    <button class="w-full text-left p-4 border rounded-lg font-bold">장애물 (주차 차량 등)</button>
+                </div>
+                <button class="w-full bg-gray-200 py-4 rounded-lg mt-8 font-bold">사진 첨부</button>
+                <div class="mt-auto">
+                    <button onclick="reportHazard()" class="w-full bg-yellow-500 text-white font-bold py-4 px-4 rounded-xl">제보하기</button>
+                </div>
+            </div>
+
+            <div id="voice-modal" class="modal-overlay">
+                <div class="bg-white rounded-lg p-8 text-center w-80">
+                    <h3 class="text-xl font-bold mb-4">듣고 있어요...</h3>
+                    <div class="w-24 h-24 bg-blue-500 rounded-full mx-auto flex items-center justify-center animate-pulse">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" /></svg>
+                    </div>
+                    <p class="mt-4 text-gray-500">"서울시청으로 가줘"</p>
+                    <button onclick="voiceSearch()" class="mt-6 text-sm text-gray-500">검색 시뮬레이션</button>
+                </div>
+            </div>
+            <div id="report-confirm-modal" class="modal-overlay">
+                <div class="bg-white rounded-lg p-8 text-center w-80">
+                    <h3 class="text-xl font-bold mb-4">제보 완료</h3>
+                    <p>소중한 정보 감사합니다!</p>
+                    <button onclick="hideModal('report-confirm-modal'); goToScreen(3);" class="mt-6 w-full bg-blue-500 text-white font-bold py-2 px-4 rounded-lg">확인</button>
+                </div>
+            </div>
+            <div id="sos-modal" class="modal-overlay">
+                <div class="bg-white rounded-lg p-8 text-center w-80">
+                    <h3 class="text-xl font-bold mb-4 text-red-600">긴급 연락</h3>
+                    <p class="mb-6">긴급 상황 시 아래 버튼을 눌러주세요.</p>
+                    <button onclick="alert('119에 연결합니다.')" class="w-full bg-red-500 text-white font-bold py-3 px-4 rounded-lg mb-3">119에 즉시 연결</button>
+                    <button onclick="alert('보호자에게 연결합니다.')" class="w-full bg-gray-500 text-white font-bold py-3 px-4 rounded-lg">보호자에게 연결</button>
+                    <button onclick="hideModal('sos-modal')" class="mt-6 text-sm text-gray-500">취소</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentScreen = 0;
+        let userSettings = { mode: 'elderly', speed: 'normal', restroom: false, shade: false, crowd: false, dark: true, rain: false, timeSafety: true };
+        let tripSettings = { condition: 'good', theme: 'comfortable' };
+
+        function goToScreen(screenNumber) {
+            document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(`screen-${screenNumber}`).classList.add('active');
+            currentScreen = screenNumber;
+            if (screenNumber === 5) {
+                updateSettingsSummary();
+            }
+        }
+
+        function selectSetting(type, value) {
+            userSettings[type] = value;
+            if (type === 'mode') {
+                ['elderly', 'wheelchair', 'stroller'].forEach(m => document.getElementById(`mode-${m}`).classList.remove('selected'));
+                document.getElementById(`mode-${value}`).classList.add('selected');
+            }
+            if (type === 'speed') {
+                ['slow', 'normal', 'fast'].forEach(s => document.getElementById(`speed-${s}`).classList.remove('bg-blue-500', 'text-white'));
+                document.getElementById(`speed-${value}`).classList.add('bg-blue-500', 'text-white');
+            }
+        }
+        
+        function selectTripSetting(type, value) {
+            tripSettings[type] = value;
+             if (type === 'condition') {
+                ['good', 'tired', 'bad'].forEach(m => document.getElementById(`condition-${m}`).classList.remove('selected'));
+                document.getElementById(`condition-${value}`).classList.add('selected');
+            }
+            if (type === 'theme') {
+                ['comfortable', 'market', 'park', 'walk'].forEach(s => document.getElementById(`theme-${s}`).classList.remove('selected'));
+                document.getElementById(`theme-${value}`).classList.add('selected');
+            }
+        }
+
+        function saveSettingsAndGoTo(screenNumber) {
+            userSettings.restroom = document.getElementById('include-restroom').checked;
+            userSettings.shade = document.getElementById('prefer-shade').checked;
+            userSettings.crowd = document.getElementById('prefer-crowd').checked;
+            userSettings.dark = document.getElementById('avoid-dark').checked;
+            userSettings.rain = document.getElementById('avoid-rain').checked;
+            userSettings.timeSafety = document.getElementById('time-safety').checked;
+            goToScreen(screenNumber);
+        }
+        
+        function updateSettingsSummary() {
+            let summary = '';
+            const modeMap = {'elderly': '어르신', 'wheelchair': '휠체어', 'stroller': '유아차'};
+            const speedMap = {'slow': '느리게', 'normal': '보통', 'fast': '빠르게'};
+            const conditionMap = {'good': '컨디션 좋음', 'tired': '조금 피곤', 'bad': '몸이 무거움'};
+            const themeMap = {'comfortable': '편안한 길', 'market': '시장 길', 'park': '공원 길', 'walk': '산책 길'};
+            
+            summary += `${modeMap[userSettings.mode]} | ${speedMap[userSettings.speed]} | ${conditionMap[tripSettings.condition]} | ${themeMap[tripSettings.theme]}`;
+            document.getElementById('settings-summary').textContent = summary;
+        }
+
+        function showModal(modalId) { document.getElementById(modalId).classList.add('active'); }
+        function hideModal(modalId) { document.getElementById(modalId).classList.remove('active'); }
+        function voiceSearch() { hideModal('voice-modal'); goToScreen(4); }
+        function reportHazard() { showModal('report-confirm-modal'); }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            goToScreen(0);
+            selectSetting('mode', 'elderly');
+            selectSetting('speed', 'normal');
+            selectTripSetting('condition', 'good');
+            selectTripSetting('theme', 'comfortable');
+        });
+    </script>
+</body>
+</html>
